@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d35">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Sefa Bütçe</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f9;color:#17243a;font-family:Arial,sans-serif}
+header{background:#101d35;color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
+.brand{font-size:22px;font-weight:bold}
+.subtitle{color:#b9c9dd;font-size:12px;margin-top:8px}
+h1{font-size:29px;margin:12px 0}
+.small{font-size:12px;color:#b9c9dd}
+.container{padding:17px;max-width:600px;margin:auto}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;padding:16px;border-radius:15px;box-shadow:0 3px 12px #14213d0c;min-width:0}
+.card p{margin:0 0 9px;color:#758197;font-size:13px}
+.card strong{font-size:19px;overflow-wrap:anywhere}
+.green{color:#15966a}.red{color:#df5264}
+.section{font-size:17px;font-weight:bold;margin:24px 0 12px}
+.panel{background:white;padding:17px;border-radius:16px;box-shadow:0 3px 12px #14213d0c}
+input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #dce2eb;border-radius:10px;background:white;font-size:15px;color:#17243a}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+button{border:0;border-radius:10px;padding:14px;font-size:14px;font-weight:bold;cursor:pointer}
+button:active{opacity:.75}
+.income{background:#dff6ec;color:#13865e}
+.expense{background:#ffe8eb;color:#ce465b}
+.item{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #edf0f5}
+.item-info{flex:1;min-width:0}
+.item-info b{display:block;font-size:14px;overflow-wrap:anywhere}
+.item-info small{color:#8290a4}
+.amount{font-weight:bold;font-size:13px;white-space:nowrap}
+.delete{padding:8px;background:#fff0f1;color:#d54d60}
+.empty{text-align:center;color:#8994a6;padding:25px 5px;font-size:14px}
+.footer{text-align:center;color:#9aa5b5;font-size:11px;padding:25px}
+.security-btn{width:100%;margin:5px 0;background:#17365c;color:white}
+.restore-btn{background:#e4edfa;color:#17365c}
+.notice{background:#eef5ff;color:#315477;padding:12px;border-radius:10px;font-size:12px;line-height:1.5;margin:10px 0}
+.status{font-size:12px;color:#15966a;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">💰 SEFA BÜTÇE</div>
+ <div class="subtitle">Kişisel gelir ve gider takibin</div>
+ <div class="subtitle" style="margin-top:25px">TOPLAM BAKİYEN</div>
+ <h1 id="total">₺ 0,00</h1>
+ <div class="small">Para birimlerinin ayrı bakiyeleri aşağıdadır.</div>
+</header>
+
+<main class="container">
+
+ <div class="cards">
+  <div class="card"><p>Bugünkü gelir</p><strong class="green" id="todayIn">₺ 0,00</strong></div>
+  <div class="card"><p>Bugünkü gider</p><strong class="red" id="todayOut">₺ 0,00</strong></div>
+ </div>
+
+ <div class="section">💳 Para birimi bakiyeleri</div>
+ <div class="cards" id="balances"></div>
+
+ <div class="section">➕ Yeni işlem ekle</div>
+ <div class="panel">
+  <input id="description" placeholder="İşlem açıklaması">
+  <input id="amount" type="number" min="0.01" step="0.01" placeholder="Tutar">
+  <select id="currency">
+   <option value="TRY">Türk Lirası (₺)</option>
+   <option value="EUR">Euro (€)</option>
+   <option value="USD">Amerikan Doları ($)</option>
+   <option value="GBP">İngiliz Sterlini (£)</option>
+  </select>
+  <select id="category">
+   <option>Diğer</option><option>Maaş</option><option>Ek iş</option>
+   <option>Yemek</option><option>Market</option><option>Kira</option>
+   <option>Ulaşım</option><option>Fatura</option><option>Alışveriş</option>
+   <option>Sağlık</option><option>Eğlence</option>
+  </select>
+  <input id="date" type="date">
+  <div class="buttons">
+   <button class="income" onclick="add('income')">⬇ Gelir ekle</button>
+   <button class="expense" onclick="add('expense')">⬆ Gider ekle</button>
+  </div>
+ </div>
+
+ <div class="section">📊 İşlem geçmişi</div>
+ <div class="panel">
+  <select id="filter" onchange="render()">
+   <option value="all">Bütün işlemler</option>
+   <option value="income">Sadece gelirler</option>
+   <option value="expense">Sadece giderler</option>
+  </select>
+  <div id="history"></div>
+ </div>
+
+ <div class="section">📅 Bu ayın özeti</div>
+ <div class="cards">
+  <div class="card"><p>Aylık gelir (TL)</p><strong class="green" id="monthIn">₺ 0,00</strong></div>
+  <div class="card"><p>Aylık gider (TL)</p><strong class="red" id="monthOut">₺ 0,00</strong></div>
+ </div>
+
+ <div class="section">🛡️ Veri güvenliği</div>
+ <div class="panel">
+  <div class="notice">
+   Veriler bu tarayıcıda saklanır. Tarayıcı verilerini temizlemek kayıtları silebilir. Düzenli yedek al.
+  </div>
+
+  <button class="security-btn" onclick="backupData()">📥 Yedeğimi indir</button>
+  <button class="security-btn restore-btn" onclick="document.getElementById('backupFile').click()">📤 Yedek dosyası seç</button>
+  <input type="file" id="backupFile" accept=".json,application/json" hidden onchange="restoreData(event)">
+
+  <div id="preview" style="display:none">
+   <div class="notice" id="previewInfo"></div>
+   <button class="security-btn" onclick="mergeBackup()">➕ Kayıtları birleştir</button>
+   <button class="security-btn restore-btn" onclick="replaceBackup()">⚠️ Mevcut kayıtların yerine yükle</button>
+   <button class="security-btn" style="background:#68758a" onclick="cancelRestore()">İptal</button>
+  </div>
+  <div class="status" id="saveStatus">● Otomatik kayıt hazır</div>
+ </div>
+
+ <div class="footer">SEFA BÜTÇE · Kişisel finans takip sistemi</div>
+</main>
+
+<script>
+"use strict";
+
+const KEY="sefa_budget_data_v2";
+const OLD_KEY="sefa_budget_data";
+const symbols={TRY:"₺",EUR:"€",USD:"$",GBP:"£"};
+let transactions=[];
+let pendingBackup=null;
+
+function localDate(d=new Date()){
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+document.getElementById("date").value=localDate();
+
+function money(v,c){
+ return symbols[c]+" "+Number(v).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function validRecord(t){
+ return t && typeof t.id==="string" && typeof t.desc==="string" &&
+ Number.isFinite(t.amount) && t.amount>0 &&
+ ["income","expense"].includes(t.type) &&
+ ["TRY","EUR","USD","GBP"].includes(t.currency) &&
+ typeof t.category==="string" &&
+ typeof t.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(t.date);
+}
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(transactions));
+  document.getElementById("saveStatus").textContent="● Veriler başarıyla kaydedildi";
+  return true;
+ }catch(e){
+  document.getElementById("saveStatus").textContent="● Kayıt hatası!";
+  alert("Veriler kaydedilemedi. Depolama alanını kontrol et.");
+  return false;
+ }
+}
+
+function load(){
+ try{
+  let data=localStorage.getItem(KEY);
+  if(data===null)data=localStorage.getItem(OLD_KEY);
+  if(data){
+   const parsed=JSON.parse(data);
+   if(Array.isArray(parsed)&&parsed.every(validRecord)){
+    transactions=parsed;
+   }else if(parsed&&Array.isArray(parsed.transactions)&&parsed.transactions.every(validRecord)){
+    transactions=parsed.transactions;
+   }
+  }
+ }catch(e){alert("Kayıtlar okunamadı.");}
+}
+
+function add(type){
+ const desc=document.getElementById("description").value.trim();
+ const amount=Number(document.getElementById("amount").value);
+ const currency=document.getElementById("currency").value;
+ const category=document.getElementById("category").value;
+ const date=document.getElementById("date").value;
+
+ if(!desc)return alert("İşlem açıklaması yazmalısın.");
+ if(!Number.isFinite(amount)||amount<=0)return alert("Geçerli bir tutar gir.");
+ if(!date)return alert("Tarih seçmelisin.");
+
+ const record={
+  id:crypto.randomUUID?crypto.randomUUID():Date.now().toString()+Math.random().toString(16).slice(2),
+  type,desc,amount,currency,category,date
+ };
+ transactions.unshift(record);
+ if(!save()){transactions.shift();return;}
+
+ document.getElementById("description").value="";
+ document.getElementById("amount").value="";
+ render();
+ alert(type==="income"?"Gelir kaydedildi!":"Gider kaydedildi!");
+}
+
+function deleteItem(id){
+ if(!confirm("Bu işlemi silmek istiyor musun?"))return;
+ const old=transactions;
+ transactions=transactions.filter(t=>t.id!==id);
+ if(!save()){transactions=old;return;}
+ render();
+}
+
+function escapeHTML(v){
+ return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function render(){
+ const balances={TRY:0,EUR:0,USD:0,GBP:0};
+ let todayIn=0,todayOut=0,monthIn=0,monthOut=0;
+ const now=localDate(),month=now.slice(0,7);
+
+ transactions.forEach(t=>{
+  const sign=t.type==="income"?1:-1;
+  balances[t.currency]+=sign*t.amount;
+  if(t.date===now&&t.currency==="TRY"){
+   if(t.type==="income")todayIn+=t.amount;else todayOut+=t.amount;
+  }
+  if(t.date.startsWith(month)&&t.currency==="TRY"){
+   if(t.type==="income")monthIn+=t.amount;else monthOut+=t.amount;
+  }
+ });
+
+ document.getElementById("total").textContent=money(balances.TRY,"TRY");
+ document.getElementById("todayIn").textContent=money(todayIn,"TRY");
+ document.getElementById("todayOut").textContent=money(todayOut,"TRY");
+ document.getElementById("monthIn").textContent=money(monthIn,"TRY");
+ document.getElementById("monthOut").textContent=money(monthOut,"TRY");
+
+ document.getElementById("balances").innerHTML=Object.keys(symbols).map(c=>
+ `<div class="card"><p>${c} bakiyesi</p><strong>${money(balances[c],c)}</strong></div>`
+ ).join("");
+
+ const filter=document.getElementById("filter").value;
+ const list=transactions.filter(t=>filter==="all"||t.type===filter);
+ const history=document.getElementById("history");
+
+ if(!list.length){
+  history.innerHTML='<div class="empty">Henüz işlem kaydı yok.</div>';
+  return;
+ }
+
+ history.innerHTML=list.map(t=>`
+ <div class="item">
+  <div class="item-info"><b>${escapeHTML(t.desc)}</b>
+  <small>${escapeHTML(t.category)} · ${escapeHTML(t.date)}</small></div>
+  <div class="amount ${t.type==="income"?"green":"red"}">
+  ${t.type==="income"?"+":"-"}${money(t.amount,t.currency)}</div>
+  <button class="delete" onclick="deleteItem('${escapeHTML(t.id)}')">Sil</button>
+ </div>`).join("");
+}
+
+function backupData(){
+ try{
+  const data={
+   app:"Sefa Bütçe",
+   version:2,
+   backupDate:new Date().toISOString(),
+   transactions
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="Sefa-Butce-Yedek-"+localDate()+".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  alert(transactions.length+" işlem içeren yedek oluşturuldu. Chrome indirmelerini kontrol et.");
+ }catch(e){alert("Yedek oluşturulamadı.");}
+}
+
+function restoreData(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!data||data.app!=="Sefa Bütçe"||!Array.isArray(data.transactions))
+    throw new Error("Geçersiz yedek");
+   if(!data.transactions.every(validRecord))throw new Error("Geçersiz kayıt");
+
+   pendingBackup=data.transactions;
+   document.getElementById("previewInfo").textContent=
+    "Yedekte "+pendingBackup.length+" işlem var. Mevcut uygulamada "+transactions.length+" işlem var. Birleştirme veya değiştirme seçebilirsin.";
+   document.getElementById("preview").style.display="block";
+  }catch(e){alert("Yedek dosyası geçersiz veya bozuk.");}
+  event.target.value="";
+ };
+ reader.onerror=()=>alert("Dosya okunamadı.");
+ reader.readAsText(file);
+}
+
+function mergeBackup(){
+ if(!pendingBackup)return;
+ const old=transactions;
+ const ids=new Set(transactions.map(t=>t.id));
+ const additions=pendingBackup.filter(t=>!ids.has(t.id));
+ transactions=[...additions,...transactions];
+ if(!save()){transactions=old;return;}
+ pendingBackup=null;
+ document.getElementById("preview").style.display="none";
+ render();
+ alert(additions.length+" yeni kayıt eklendi. Tekrarlanan kayıtlar atlandı.");
+}
+
+function replaceBackup(){
+ if(!pendingBackup)return;
+ if(!confirm("DİKKAT: Mevcut kayıtların tamamı seçtiğin yedekle değiştirilecek. Devam etmek istiyor musun?"))return;
+ const old=transactions;
+ transactions=pendingBackup.slice();
+ if(!save()){transactions=old;return;}
+ pendingBackup=null;
+ document.getElementById("preview").style.display="none";
+ render();
+ alert("Yedek başarıyla yüklendi.");
+}
+
+function cancelRestore(){
+ pendingBackup=null;
+ document.getElementById("preview").style.display="none";
+}
+
+load();
+render();
+</script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .catch(error => console.log("SW:", error));
+  });
+}
+  </script>
+</body>
+</html>

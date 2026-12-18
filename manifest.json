@@ -1,0 +1,9 @@
+{
+  "name": "Sefa Bütçe",
+  "short_name": "Sefa Bütçe",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101d35",
+  "theme_color": "#101d35",
+  "orientation": "portrait"
+}
